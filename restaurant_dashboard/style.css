@@ -71,3 +71,140 @@ body[data-theme="ink"] .viewer-heading p{color:#bbb6ad}
 .dish-viewer-stage::before{opacity:.3}
 @media(max-width:1250px){.primary-filters{grid-template-columns:repeat(5,1fr)}.selectors{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:800px){.masthead{grid-template-columns:1fr}.masthead-actions{justify-content:stretch}.masthead-actions>*{flex:1}.primary-filters{grid-template-columns:repeat(2,1fr)}.selectors{grid-template-columns:repeat(2,1fr)}.load-all-toggle{min-height:45px}}
+
+
+/* =========================================================
+   Craft pass: states, legibility floor, browser surfaces, motion
+   Brutalist world kept: square corners, thick rules, hard offset shadows.
+   ========================================================= */
+:root{--ease:cubic-bezier(.16,1,.3,1);--dur-fast:110ms;--dur:180ms;--dur-slow:240ms;--hard:#000}
+body[data-theme="ink"]{color-scheme:dark}
+body[data-theme="paper"]{color-scheme:light}
+
+/* Browser surfaces */
+html{scrollbar-color:var(--line) var(--ink);scrollbar-width:thin}
+::selection{background:var(--acid);color:#000}
+input,textarea{caret-color:var(--pink)}
+input,select,progress{accent-color:var(--pink)}
+a{text-underline-offset:3px;text-decoration-thickness:2px}
+.cuisine-list,.drawer-content,.modal-shell,.suggestions,.compare-tray-items,.dish-viewer-header{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.range-field input[type="range"]{accent-color:var(--pink);cursor:pointer}
+
+/* Focus: one ring, everywhere, from the palette */
+:where(button,a,select,summary,[tabindex]):focus-visible{outline:4px solid var(--cyan);outline-offset:2px}
+.global-search input:focus-visible,.sidebar-search input:focus-visible,.change-threshold input:focus-visible,.compact-number input:focus-visible,
+.date-brick input:focus-visible,.selectors select:focus-visible,.number-box input:focus-visible{outline:none}
+.global-search:focus-within,.sidebar-search:focus-within,.selectors label:focus-within,.number-box:focus-within,
+.change-threshold:focus-within,.compact-number:focus-within,.date-brick:focus-within{outline:4px solid var(--cyan);outline-offset:2px}
+.global-search:focus-within{box-shadow:5px 5px 0 var(--hard)}
+
+/* Disabled */
+button:disabled,select:disabled,input:disabled{cursor:not-allowed;opacity:.5;box-shadow:none!important;transform:none!important}
+
+/* Legibility floor: no 7-8px labels; tracking floor -0.04em; tabular figures */
+.card-metric span,.micro-tag,.metric-cell span,.detail-stat span,.compare-row span,.viewer-metrics span,.summary-label,
+.mini-metric span,.counter-btn span,.compare-tray>div:first-child span,.date-brick>span,.date-brick>b,.history-data-note,
+.sticker,.viewer-actions button,.selectors label span,.number-box span,.card-kicker,.headline .overline,.dish-card-restaurant,
+.hero-metric span,.quality-card span,.drawer-head span,.viewer-kicker,.stat-brick span,.stat-brick small{font-size:9px}
+.card-sub,.menu-item-copy p,.menu-item-price s{font-size:11px}
+.brand-word{letter-spacing:-.04em}
+.stat-brick b,.dish-info h2,.detail-hero-copy h2,.viewer-heading h2,.loader-title,.headline h1{letter-spacing:-.04em}
+.headline h1,.detail-hero-copy h2,.dish-info h2,.viewer-heading h2,.analysis-panel h3,.menu-head h3,.empty-state b,.loader-title{text-wrap:balance}
+.card-title{text-wrap:balance}
+.detail-hero-copy p,.empty-state p,.menu-item-copy p{text-wrap:pretty}
+.stat-brick b,.counter-btn b,.mini-metric b,.card-metric b,.price-now,.price-old,.saving,.cuisine-btn b,.active-summary b,.hero-metric b,
+.bar-row b,.metric-cell b,.rank-row,.quality-card b,.detail-stat b,.menu-item-price,.dish-price-big,.variation-cell b,.qty-controls b,
+.cart-summary,.compare-row b,.compare-tray>div:first-child b,.viewer-metrics b,.loader-copy,#gridValue,#remainingCount,.side-heading b,
+.price-filter b,.change-threshold input,.compact-number input,#viewerPosition,.load-all-toggle b,.schedule-row{font-variant-numeric:tabular-nums}
+
+/* Bug fix: the no-image card's 3px text-shadow leaked into its stickers and doubled their text */
+.card-media.no-image .card-stickers,.card-media.no-image .sticker,.card-media.no-image .heart-btn{text-shadow:none}
+.card-media.no-image .heart-btn{font-size:16px} /* the 28px placeholder type was also oversizing and clipping the heart icon */
+
+/* States: tactile, on-world. Hover deepens the shadow in place (no self-translate, so no edge flicker);
+   press pushes the block into its shadow. */
+.block-btn,.square-btn,.counter-btn,.filter-chip,.deal-chip,.price-filter,.range-toggle,.load-all-toggle,.load-more,.heart-btn,
+.viewer-close,.viewer-arrow,.viewer-actions button,.history-close-btn,.location-tab,.view-tab,.cuisine-btn,.card-actions button,
+.surprise-btn,.suggestion,.compare-pill,.global-search button,.qty-controls button,.modal-close,#clearMean{
+  transition:background-color var(--dur-fast) linear,color var(--dur-fast) linear,box-shadow var(--dur) var(--ease),transform 90ms var(--ease)}
+.block-btn:hover,.square-btn:hover,.counter-btn:hover{transform:none;box-shadow:6px 6px 0 var(--hard)}
+.filter-chip:hover,.deal-chip:hover,.price-filter:hover,.load-all-toggle:hover{box-shadow:5px 5px 0 var(--hard)}
+.viewer-arrow:hover,.viewer-close:hover{transform:none;box-shadow:8px 8px 0 var(--hard)}
+.history-close-btn:hover{transform:none;box-shadow:3px 3px 0 #000}
+.load-more:hover{box-shadow:11px 11px 0 var(--hard);background:var(--pink)}
+.heart-btn:hover{background:var(--acid)}
+.modal-close:hover{background:#ff5a6e}
+.view-tab:not(.active):hover,.location-tab:not(.active):hover{background:var(--soft)}
+.compare-pill:hover{background:var(--acid)}
+.square-btn:hover,.counter-btn:not(.acid):hover{background:var(--soft)}
+.block-btn:not(.acid):not(.active):hover{background:var(--soft)}
+.block-btn:active,.square-btn:active,.counter-btn:active,.filter-chip:active,.deal-chip:active,.price-filter:active,.load-all-toggle:active,
+.heart-btn:active,.viewer-actions button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--hard)}
+.load-more:active{transform:translate(6px,6px);box-shadow:2px 2px 0 var(--hard)}
+.viewer-arrow:active,.viewer-close:active,.modal-close:active{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--hard)}
+.history-close-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 #000}
+.card-actions button:active,.view-tab:active,.location-tab:active,.cuisine-btn:active,.surprise-btn:active,.global-search button:active,.qty-controls button:active{filter:brightness(.88)}
+
+/* Cards: the card stays put; its shadow deepens and the photo carries the motion */
+.card{transition:box-shadow var(--dur) var(--ease)}
+.card:hover{transform:none;box-shadow:11px 11px 0 var(--hard)}
+.card-media img{transition:transform var(--dur-slow) var(--ease)}
+.card:hover .card-media img{transform:scale(1.04)}
+.dish-card-minimal:hover .price-now{color:var(--pink)}
+body[data-theme="paper"] .dish-card-minimal:hover .price-now{color:#111}
+
+/* Result-set arrival: cards stamp up out of their shadow. Short, capped stagger, only when the set changes. */
+.card-grid.grid-arrive>.card{animation:feStamp var(--dur-slow) var(--ease) backwards}
+.card-grid.grid-arrive>.empty-state{animation:feStampBig var(--dur-slow) var(--ease) backwards}
+.card-grid.grid-arrive>:nth-child(2){animation-delay:18ms}.card-grid.grid-arrive>:nth-child(3){animation-delay:36ms}
+.card-grid.grid-arrive>:nth-child(4){animation-delay:54ms}.card-grid.grid-arrive>:nth-child(5){animation-delay:72ms}
+.card-grid.grid-arrive>:nth-child(6){animation-delay:90ms}.card-grid.grid-arrive>:nth-child(7){animation-delay:108ms}
+.card-grid.grid-arrive>:nth-child(8){animation-delay:126ms}.card-grid.grid-arrive>:nth-child(9){animation-delay:144ms}
+.card-grid.grid-arrive>:nth-child(10){animation-delay:162ms}.card-grid.grid-arrive>:nth-child(11){animation-delay:180ms}
+.card-grid.grid-arrive>:nth-child(n+12){animation-delay:198ms}
+@keyframes feStamp{from{opacity:0;transform:translate(7px,7px);box-shadow:0 0 0 var(--hard)}}
+@keyframes feStampBig{from{opacity:0;transform:translate(10px,10px);box-shadow:0 0 0 var(--hard)}}
+
+/* Overlays use the same stamp vocabulary; exits stay instant (display toggles) */
+.modal.open{animation:feFade 140ms linear}
+.modal.open .modal-shell{animation:feStampModal var(--dur-slow) var(--ease)}
+.drawer{transition:transform var(--dur) var(--ease)}
+.drawer-overlay.open,.sidebar-overlay.open{animation:feFade 140ms linear}
+.dish-viewer.open{animation:feFade 160ms linear}
+.suggestions.show{animation:feDrop var(--dur) var(--ease)}
+.toast{animation:feStamp var(--dur) var(--ease)}
+.compare-tray:not([hidden]){animation:feRise var(--dur-slow) var(--ease)}
+@keyframes feStampModal{from{opacity:0;transform:translate(14px,14px);box-shadow:0 0 0 #000}}
+@keyframes feFade{from{opacity:0}}
+@keyframes feDrop{from{opacity:0;transform:translateY(-6px)}}
+@keyframes feRise{from{opacity:0;transform:translateY(16px)}}
+
+/* Loader stays the identity; the bar gets a live hatch so a slow fetch still reads as working */
+.loader-track span{position:relative;overflow:hidden;transition:width .3s var(--ease)}
+.loader-track span::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(0,0,0,.18) 10px 20px);background-size:28.28px 100%;animation:feHatch .6s linear infinite}
+@keyframes feHatch{to{background-position:28.28px 0}}
+
+/* Legibility fixes on existing surfaces */
+body[data-theme="paper"] .stat-brick.white{color:var(--ink)} /* paper palette turned this brick black-on-black */
+.dish-controls>.block-btn,.detail-toolbar .block-btn:not(.acid):not(.active){background:#fff;color:#000;border-color:#000} /* on the orange strips these were black text on black buttons */
+.dish-controls>.range-field{display:flex;align-items:center;gap:8px;border:3px solid #000;background:#fff;color:#000;min-height:43px;padding:0 10px 0 0}
+.dish-controls>.range-field span{font:900 9px var(--font);padding-left:8px;white-space:nowrap}
+.dish-controls>.range-field input{accent-color:#000}
+
+/* Touch targets: >= 40px without changing which controls exist */
+@media (pointer:coarse),(max-width:900px){
+  .heart-btn{width:40px;height:40px}
+  .filter-chip,.deal-chip,.card-actions button,.cuisine-btn,.view-tab,.viewer-actions button,.compare-pill,.block-btn.mini{min-height:40px}
+  .dish-viewer-topbar .square-btn{width:40px;height:40px;min-height:40px}
+}
+
+/* Reduced motion: no spatial movement (ticker, stamps, presses); colour and opacity feedback stays */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-property:color,background-color,border-color,opacity,box-shadow,outline-color,filter!important;transition-duration:120ms!important}
+  .card-grid.grid-arrive>.card,.card-grid.grid-arrive>.empty-state,.modal.open .modal-shell,.toast,.compare-tray:not([hidden]),
+  .modal.open,.dish-viewer.open,.drawer-overlay.open,.sidebar-overlay.open,.suggestions.show{animation:feFade 140ms linear backwards!important;animation-delay:0ms!important}
+  .card:hover .card-media img{transform:none}
+  .block-btn:active,.square-btn:active,.counter-btn:active,.filter-chip:active,.deal-chip:active,.price-filter:active,.load-all-toggle:active,
+  .heart-btn:active,.viewer-actions button:active,.load-more:active,.viewer-arrow:active,.viewer-close:active,.modal-close:active,.history-close-btn:active{transform:none}
+  .loader-track span::after{animation:none!important}
+}

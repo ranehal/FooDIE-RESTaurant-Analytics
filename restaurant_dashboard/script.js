@@ -436,10 +436,12 @@ function sortItems(items) {
 
 function syncLoadAllToggle(){const b=$('loadAllToggle');if(!b)return;b.classList.toggle('active',state.loadAll);b.setAttribute('aria-pressed',String(state.loadAll));$('loadAllState').textContent=state.loadAll?'ON':'OFF';}
 
+var gridArriveSig=''; // motion hook only: cards animate in when the result set changes, not on favourite/compare re-renders
 function renderGrid(resetScroll=false) {
   if(state.view==='analytics')return;
   const base=state.view==='dishes'?currentDishes():currentRestaurants();
   const filtered=sortItems(base.filter(state.view==='dishes'?passesDishFilters:passesRestaurantFilters)); state.filtered=filtered;
+  const arriveSig=`${state.view}|${filtered.length}|${filtered[0]?.key||''}`; $('grid').classList.toggle('grid-arrive',arriveSig!==gridArriveSig); gridArriveSig=arriveSig;
   const visible=state.loadAll?filtered:filtered.slice(0,state.renderLimit);
   $('grid').innerHTML=visible.length?visible.map(state.view==='dishes'?dishCard:restaurantCard).join(''):emptyState();
   const remaining=Math.max(0,filtered.length-visible.length);$('loadMoreBtn').hidden=state.loadAll||remaining===0;syncLoadAllToggle();$('remainingCount').textContent=remaining.toLocaleString();
