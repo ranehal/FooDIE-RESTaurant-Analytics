@@ -44,6 +44,48 @@ def double_b64(val):
     return base64.b64encode(s.encode("utf-8")).decode("utf-8")
 
 
+# Bangladeshi proxies, only used when Foodi refuses this machine's own address (it blocks Kaggle)
+_proxies = []
+_proxy_turn = 0
+
+
+def _reachable(proxy=None):
+    """True if Foodi's API answers (it always sends this header). Certificates are always checked."""
+    with httpx.Client(http2=True, proxy=proxy, timeout=20) as c:
+        r = c.get(f"{BASE_URL}/restaurants-go/api/v2/all-branch", headers=HEADERS_BASE, params={
+            "longitude": str(LOCATIONS[0]["lng"]), "latitude": str(LOCATIONS[0]["lat"]),
+            "serviceType": "1", "page": "1", "limit": "1", "tags": "-1"})
+        return bool(r.headers.get("cf-ray-status-id-tn"))
+
+
+def choose_route():
+    """Fill _proxies if the direct route is blocked. False if nothing works."""
+    global _proxies
+    if not os.environ.get("GOD_FORCE_PROXY"):
+        for _ in range(2):
+            try:
+                if _reachable():
+                    print("  [route] direct access works")
+                    return True
+            except Exception as e:
+                print(f"  [route] direct access failed: {type(e).__name__}: {e}")
+                time.sleep(2)
+    import bd_proxy
+    print("  [route] direct access refused; looking for Bangladeshi proxies...")
+    _proxies = bd_proxy.pick("api.foodibd.com", _reachable, want=5)
+    return bool(_proxies)
+
+
+def new_client():
+    """A client on the next route; workers are spread over the proxies."""
+    global _proxy_turn
+    proxy = None
+    if _proxies:
+        proxy = _proxies[_proxy_turn % len(_proxies)]
+        _proxy_turn += 1
+    return httpx.Client(http2=True, follow_redirects=True, proxy=proxy)
+
+
 def get_fresh_sxsrf(client, lat, lng):
     headers = {**HEADERS_BASE}
     headers.pop("sxsrf", None)
@@ -287,7 +329,7 @@ _save_lock = threading.Lock()
 def _worker_client():
     client = getattr(_thread_local, "client", None)
     if client is None:
-        client = httpx.Client(http2=True, follow_redirects=True)
+        client = new_client()
         _thread_local.client = client
         with _worker_clients_lock:
             _worker_clients.append(client)
@@ -295,6 +337,14 @@ def _worker_client():
 
 
 def scrape_restaurant_menu(rest, lat, lng, seed_sxsrf, idx, total_to_scrape):
+    """Free proxies drop connections, so give each restaurant three routes before giving up."""
+    for _ in range(3 if _proxies else 1):
+        if _scrape_restaurant_menu(rest, lat, lng, seed_sxsrf, idx, total_to_scrape):
+            return True
+    return False
+
+
+def _scrape_restaurant_menu(rest, lat, lng, seed_sxsrf, idx, total_to_scrape):
     client = _worker_client()
     sxsrf = getattr(_thread_local, "sxsrf", seed_sxsrf)
     consecutive_fails = getattr(_thread_local, "consecutive_fails", 0)
@@ -323,6 +373,9 @@ def scrape_restaurant_menu(rest, lat, lng, seed_sxsrf, idx, total_to_scrape):
     except Exception as exc:
         print(f"  [{idx+1}/{total_to_scrape}] {rname}: EXC {exc!r}")
     finally:
+        if not ok and _proxies:
+            _thread_local.client = None  # next restaurant goes through another proxy
+            sxsrf = None
         _thread_local.sxsrf = sxsrf
         _thread_local.consecutive_fails = 0 if ok else consecutive_fails + 1
         _thread_local.req_count = req_count + 1
@@ -602,7 +655,9 @@ def main():
     existing_dish_hist = load_all_existing_history()
     print(f"  [history] Loaded historical price trends for {len(existing_dish_hist)} dishes")
 
-    client = httpx.Client(http2=True, follow_redirects=True)
+    if not choose_route():
+        raise SystemExit("SCRAPER BLOCKED: Foodi refuses this address and no Bangladeshi proxy works right now")
+    client = new_client()
     output_locations = []
     total_restaurants = 0
     total_dishes = 0
@@ -612,13 +667,25 @@ def main():
         name = loc["name"]
         print(f"\n--- {name} (lat={lat}, lng={lng}) ---")
 
-        sxsrf = get_fresh_sxsrf(client, lat, lng)
+        sxsrf = branches = None
+        for attempt in range(2 * len(_proxies) or 1):
+            if attempt:
+                client = new_client()
+            try:
+                sxsrf = get_fresh_sxsrf(client, lat, lng)
+                if sxsrf:
+                    branches, sxsrf, _ = fetch_all_branches(client, lat, lng, sxsrf)
+            except httpx.HTTPError as e:
+                if not _proxies:
+                    raise
+                print(f"  [route] {type(e).__name__}; trying the next proxy")
+            if branches:
+                break
         if not sxsrf:
             print(f"  [FATAL] Could not bootstrap sxsrf for {name}, skipping")
             continue
         print(f"  [auth] sxsrf obtained")
 
-        branches, sxsrf, need_reauth = fetch_all_branches(client, lat, lng, sxsrf)
         if branches is None:
             print(f"  [FATAL] Failed to list branches for {name}")
             continue
@@ -669,8 +736,7 @@ def main():
         wc.close()
 
     if total_restaurants == 0:
-        print("\n[WARN] 0 restaurants scraped. Keeping existing dataset to avoid data loss.")
-        return
+        raise SystemExit("SCRAPER FAILED: 0 restaurants scraped; the existing dataset was kept")
 
     total_r, total_d = save_output(output_locations, is_final=True, existing_dish_hist=existing_dish_hist)
 

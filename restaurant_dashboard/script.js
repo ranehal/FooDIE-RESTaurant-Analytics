@@ -126,7 +126,9 @@ function priceMetrics(d) {
   const baseline = mean || (d.oldPrice > 0 ? d.oldPrice : null);
   const dealPct = baseline && baseline > d.price ? (baseline-d.price)/baseline*100 : 0;
   const fullMin = full.length ? Math.min(...full.map(p=>p.price)) : d.price;
-  const allTimeLow = d.hasHistory && full.length >= 2 && d.price <= fullMin + 0.0001;
+  const fullMax = full.length ? Math.max(...full.map(p=>p.price)) : d.price;
+  // A price that never changed equals its own minimum; a real low was once at least 3% and 1 taka higher
+  const allTimeLow = d.hasHistory && d.price > 0 && fullMax >= fullMin * 1.03 && fullMax - fullMin >= 1 && d.price <= fullMin * 1.005;
   const result = { mean, previous, change, changePct, baseline, dealPct, fullMin, allTimeLow, wait: Boolean(baseline && d.price > baseline) };
   d._metricsKey = cacheKey; d._metrics = result; return result;
 }
