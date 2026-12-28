@@ -1,0 +1,17 @@
+/* FOODIE//EATS already has its own voice: brutalist poster. This pass sharpens it, it does not replace it. */
+body[data-theme]{--acid:#f0ff1c;--pink:#ff4fb0;--cyan:#22d3ff}
+.headline h1{letter-spacing:-.045em}
+@media(min-width:801px){.headline h1{font-size:clamp(1.3rem,1.95vw,2.5rem);line-height:.9}}
+.stat-brick b{letter-spacing:-.06em;line-height:.9}
+.card{transition:transform .12s steps(2),box-shadow .12s steps(2)}
+@media(hover:hover){.restaurant-card:hover{transform:translate(-5px,-5px);box-shadow:5px 5px 0 var(--acid),10px 10px 0 var(--pink)}}
+/* a restaurant without a photo gets a printed menu cover instead of a hazard stripe */
+.card-media.no-image{background:repeating-radial-gradient(circle at 50% 120%,#0b0b0b 0 14px,var(--orange) 14px 28px)}
+.filter-chip:active,.view-tab:active,.block-btn:active{transform:translate(3px,3px);box-shadow:none}
+:focus-visible{outline:4px solid var(--cyan)!important;outline-offset:2px}
+god-kit{--ink:#0b0b0b;--ink2:#151515;--ink3:#262626;--paper:#f2ecdc;--paper2:#d6cfbd;--paper3:#aaa392;--rule:#5a564c;--taka:#f0ff1c;--chili:#ff6f8f;--haldi:#ff9d3c}
+/* phones: filters become one swipe row; seven rows of buttons used to push the food off the screen */
+@media(max-width:800px){.primary-filters,.control-line{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;justify-content:flex-start!important}.primary-filters>*,.control-line>*{flex:none!important;width:auto!important}.stat-wall{display:flex;overflow-x:auto;scrollbar-width:none}.stat-brick{flex:0 0 44%;min-height:96px}.filter-chip{min-height:44px}.control-line[hidden]{display:none!important}.price-filter-strip{display:flex!important;flex-wrap:nowrap!important;width:auto!important;max-width:none!important}.deal-chip{flex:none;min-height:44px;white-space:nowrap}}
+@media(min-width:601px) and (max-width:1100px){.masthead{display:flex!important;flex-wrap:wrap;gap:12px}.masthead-left{flex:1 1 auto}.masthead-center{order:3;flex:1 1 100%;width:auto;max-width:none}.masthead-actions{flex:0 0 auto;margin:0}}
+.sticker.red,#loadAllState{background:#c4122f!important;color:#fff!important}
+.detail-hero-copy{background:linear-gradient(90deg,#000c,#0000);max-width:none}.detail-hero-copy h2{color:#fff}
