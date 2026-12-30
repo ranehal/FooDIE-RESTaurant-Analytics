@@ -391,7 +391,10 @@ function passesRestaurantFilters(r) {
   if(state.filters.has('dealstorm')&&!(r.dealDensity>=.5||r.avgDiscount>=20))return false;
   return true;
 }
+const gkId=d=>String(d.restKey).split(':').pop()+'-'+d.id; // the id god-kit.js uses
+document.addEventListener('godkit:pictures',()=>{if(state.view==='dishes'&&state.dishes&&state.dishes.length)renderGrid();});
 function passesDishFilters(d) {
+  if(window.GodKit&&GodKit.hidden(d.image||d.banner))return false;
   const r=state.restaurantMap.get(d.restKey); if(!r)return false;
   if(state.query&&!d.search.includes(state.query))return false;
   if(state.cuisine&&!r.cuisines.includes(state.cuisine)&&d.category!==state.cuisine)return false;
@@ -452,7 +455,7 @@ function renderGrid(resetScroll=false) {
 }
 function activeSignal(){const parts=[...state.filters,...state.priceFilters].map(x=>x.replaceAll('_',' ').toUpperCase());if(state.cuisine)parts.push(state.cuisine.toUpperCase());if(state.query)parts.push(`“${state.query.toUpperCase()}”`);return parts.join(' + ')||'UNFILTERED';}
 function emptyState(){return `<div class="empty-state"><b>ZERO BITES FOUND.</b><p>THE FILTER STACK IS TOO VIOLENT.</p><button class="block-btn" data-action="reset">RESET EVERYTHING</button></div>`;}
-function imageMarkup(src,alt,kind='') {return src?`<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('no-image');this.remove()">`:`<div class="${kind==='dish'?'menu-item-placeholder':''}">${kind==='dish'?'NO IMG':'FE'}</div>`;}
+function imageMarkup(src,alt,kind='') {return src?`<img src="${esc(window.GodKit?GodKit.small(src):src)}" data-full="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('no-image');this.remove()">`:`<div class="${kind==='dish'?'menu-item-placeholder':''}">${kind==='dish'?'NO IMG':'FE'}</div>`;}
 function restaurantCard(r){const os=openStatus(r);return `<article class="card restaurant-card" data-open="${r.key}">
   <div class="card-media ${r.cover?'':'no-image'}">${imageMarkup(r.cover,r.name)}<div class="card-stickers"><div class="sticker-stack"><span class="sticker ${os.open?'cyan':'red'}">${esc(os.label)}</span>${r.dealDensity>=.5?`<span class="sticker pink">${pct(r.dealDensity*100)} DEAL MENU</span>`:''}${r.preorder?'<span class="sticker white">PREORDER</span>':''}</div><button class="heart-btn ${state.favorites.has(r.key)?'active':''}" data-action="favorite" data-key="${r.key}" aria-label="Favorite"><i class="fa-${state.favorites.has(r.key)?'solid':'regular'} fa-heart"></i></button></div></div>
   <div class="card-body"><div class="card-kicker">${esc(r.locationName.toUpperCase())} // ${esc(r.primaryCuisine.toUpperCase())}</div><div class="card-title">${esc(r.name)}</div><div class="card-sub">${esc(r.cuisines.slice(0,4).join(' • '))}</div>
@@ -515,6 +518,7 @@ function menuGroupsMarkup(groups){return [...groups.entries()].map(([cat,items])
 function filterModalMenu(r,value){const term=value.trim().toLowerCase();const dishes=(r.dishKeys||[]).map(k=>state.dishMap.get(k)).filter(d=>!term||d.search.includes(term));const groups=new Map();dishes.forEach(d=>{if(!groups.has(d.category))groups.set(d.category,[]);groups.get(d.category).push(d);});$('modalMenuGroups').innerHTML=menuGroupsMarkup(groups)||'<div class="empty-state"><b>NO MENU MATCH.</b></div>';}
 function openDish(key){
   const d=state.dishMap.get(key);if(!d)return;
+  if(window.GodKit){closeModal();const list=state.view==='dishes'&&state.filtered.some(x=>x.key===key)?state.filtered:currentDishes().filter(x=>x.restKey===d.restKey);return GodKit.open(gkId(d),list.map(gkId));}
   closeModal();
   let keys=[];
   if(state.view==='dishes'&&state.filtered.some(item=>item.key===key))keys=state.filtered.map(item=>item.key);
